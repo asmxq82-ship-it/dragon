@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hedgehog Rocket</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#f4f7ff;font-family:Arial,sans-serif;padding:18px}
+main{max-width:760px;margin:auto}.panel{background:#151f33;border:1px solid #293752;border-radius:16px;padding:16px;margin:12px 0}
+h1{margin:8px 0;color:#8bd5ff}.muted{color:#9eabc1}.big{font-size:42px;font-weight:bold;text-align:center;color:#8bd5ff;margin:18px}
+.track{height:180px;background:linear-gradient(#101a2c,#192943);border-radius:14px;position:relative;overflow:hidden}
+#rocket{position:absolute;left:12px;bottom:12px;font-size:35px;transition:left .2s,bottom .2s}
+input,button{padding:12px;border-radius:10px;border:0;font-size:16px;margin:4px}
+input{width:110px;background:#0b1220;color:white;border:1px solid #40516f}
+button{background:#37a8e8;color:#06111d;font-weight:bold}button:disabled{opacity:.4}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pill{background:#0b1220;padding:8px 12px;border-radius:10px}
+li{margin:7px 0}.good{color:#72e6a0}
+</style></head>
+<body><main>
+<h1>🦔 Hedgehog Rocket</h1><p class="muted">نسخة تجريبية بنقاط افتراضية فقط</p>
+<div class="panel row"><span class="pill">اللاعب: <b id="name">...</b></span><span class="pill">الرصيد: <b id="balance">1000</b></span><span class="pill">صافي الربح: <b id="profit">0</b></span></div>
+<div class="panel"><div id="status" class="muted">جاري الاتصال...</div><div class="big" id="mult">1.00x</div>
+<div class="track"><div id="rocket">🚀</div></div>
+<div class="row" style="justify-content:center;margin-top:12px"><input id="stake" type="number" min="1" max="1000" value="10"><button id="join">مشاركة</button><button id="cash" disabled>سحب النقاط</button></div></div>
+<div class="panel"><h3>المشاركون</h3><ul id="players"></ul></div>
+</main>
+<script>
+const id=localStorage.getItem('hedgehogPlayer')||('Player'+Math.floor(1000+Math.random()*9000));
+localStorage.setItem('hedgehogPlayer',id);document.getElementById('name').textContent=id;
+const proto=location.protocol==='https:'?'wss':'ws';const ws=new WebSocket(`${proto}://${location.host}/ws?name=${encodeURIComponent(id)}`);
+let joined=false,cashed=false;
+ws.onmessage=e=>{const d=JSON.parse(e.data);
+ if(d.hello){balance.textContent=d.hello.balance;profit.textContent=d.hello.profit}
+ if(d.account){balance.textContent=d.account.balance;profit.textContent=d.account.profit}
+ if(d.round){const r=d.round;mult.textContent=(r.multiplier||1).toFixed(2)+'x';
+ status.textContent=r.status==='running'?'الجولة '+r.number+' — الصاروخ انطلق':r.status==='waiting'?'استعد للجولة القادمة':'انفجار! انتهت الجولة';
+ const t=Math.max(0,Math.min(1,((r.multiplier||1)-1)/29));rocket.style.left=(12+t*80)+'%';rocket.style.bottom=(12+t*65)+'px';
+ join.disabled=r.status!=='running'||joined;cash.disabled=r.status!=='running'||!joined||cashed;
+ if(r.status!=='running'){joined=false;cashed=false}
+ }
+ if(d.participants){players.innerHTML='';d.participants.forEach(p=>{const li=document.createElement('li');li.textContent=p.name+' — '+p.stake+' نقطة — '+(p.cashed?'سحب عند '+p.cashout+'x':'داخل الجولة');players.appendChild(li)})}
+};
+join.onclick=()=>{ws.send(JSON.stringify({action:'join',stake:Number(stake.value)}));joined=true;join.disabled=true;cash.disabled=false};
+cash.onclick=()=>{ws.send(JSON.stringify({action:'cashout'}));cashed=true;cash.disabled=true};
+</script></body></html>
