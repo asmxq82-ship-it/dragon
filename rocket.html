@@ -1,0 +1,360 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hedgehog Rocket</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #101522;
+  color: white;
+  font-family: Arial, sans-serif;
+  padding: 15px;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.back {
+  color: #aab6ce;
+  text-decoration: none;
+}
+
+.game {
+  background: #1b253a;
+  border-radius: 18px;
+  padding: 15px;
+}
+
+.multiplier {
+  text-align: center;
+  font-size: 48px;
+  font-weight: bold;
+  color: #43ed9b;
+  margin: 10px;
+}
+
+.arena {
+  height: 260px;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 70% 30%, #26385d, transparent 45%),
+    linear-gradient(145deg, #202d49, #111725);
+  border-radius: 14px;
+  border-bottom: 2px solid #456080;
+}
+
+.rocket {
+  position: absolute;
+  bottom: 15px;
+  right: 10px;
+  font-size: 42px;
+  transform: rotate(-35deg);
+  transition: none;
+}
+
+.rocket.fly {
+  animation: fly 8s linear forwards;
+}
+
+@keyframes fly {
+  0% {
+    right: 10px;
+    bottom: 15px;
+  }
+  100% {
+    right: 80%;
+    bottom: 75%;
+  }
+}
+
+.arena.exploded {
+  background: #631d2b;
+}
+
+.status {
+  text-align: center;
+  color: #aab6ce;
+  font-size: 13px;
+  margin: 12px;
+}
+
+.panel {
+  margin-top: 16px;
+  background: #1b253a;
+  border-radius: 15px;
+  padding: 15px;
+}
+
+input {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #35435e;
+  background: #111a2b;
+  color: white;
+  border-radius: 10px;
+  font-size: 17px;
+  margin: 10px 0;
+}
+
+button {
+  width: 100%;
+  padding: 14px;
+  border: 0;
+  border-radius: 10px;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  background: #287cf0;
+  margin-top: 8px;
+}
+
+button:disabled {
+  opacity: .5;
+}
+
+.players {
+  margin-top: 18px;
+}
+
+.player {
+  display: flex;
+  justify-content: space-between;
+  padding: 13px;
+  margin-top: 8px;
+  border-radius: 10px;
+  background: #253149;
+}
+
+.win {
+  border-right: 4px solid #39df8d;
+}
+
+.lose {
+  border-right: 4px solid #fa5365;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+  <a class="back" href="index.html">← الرئيسية</a>
+  <strong>🚀 HEDGEHOG CRASH</strong>
+</header>
+
+<div class="game">
+
+  <div class="multiplier" id="multiplier">
+    1.00x
+  </div>
+
+  <div class="arena" id="arena">
+    <div class="rocket" id="rocket">🚀</div>
+  </div>
+
+  <div class="status" id="status">
+    الجولة التجريبية جاهزة
+  </div>
+
+</div>
+
+<div class="panel">
+
+  <strong>مبلغ المشاركة بالنقاط</strong>
+
+  <input
+    type="number"
+    id="amount"
+    min="0.10"
+    step="0.10"
+    value="0.10"
+  >
+
+  <button id="join" onclick="joinGame()">
+    مشاركة تجريبية
+  </button>
+
+  <button
+    id="cashout"
+    onclick="cashOut()"
+    disabled
+    style="background:#159b63">
+    إيقاف وحفظ النقاط
+  </button>
+
+</div>
+
+<div class="panel players">
+  <strong>👥 المشاركون في الجولة</strong>
+  <div id="playerList">
+    لا يوجد مشاركون حالياً
+  </div>
+</div>
+
+<script>
+let multiplier = 1;
+let running = false;
+let joined = false;
+let cashedOut = false;
+let balance = 100;
+let stake = 0;
+let timer;
+
+function joinGame() {
+  if (running || joined) return;
+
+  stake = Number(
+    document.getElementById("amount").value
+  );
+
+  if (!Number.isFinite(stake) || stake < 0.10) {
+    alert("أقل مشاركة هي 0.10 نقطة");
+    return;
+  }
+
+  if (stake > balance) {
+    alert("رصيدك التجريبي غير كافٍ");
+    return;
+  }
+
+  balance -= stake;
+  joined = true;
+  cashedOut = false;
+
+  document.getElementById("join").disabled = true;
+  document.getElementById("cashout").disabled = false;
+  document.getElementById("status").textContent =
+    "أنت مشارك في الجولة!";
+
+  startRound();
+}
+
+function startRound() {
+  running = true;
+  multiplier = 1;
+
+  const rocket = document.getElementById("rocket");
+  const arena = document.getElementById("arena");
+
+  rocket.className = "rocket fly";
+  arena.classList.remove("exploded");
+
+  timer = setInterval(() => {
+    multiplier += 0.03;
+
+    document.getElementById("multiplier").textContent =
+      multiplier.toFixed(2) + "x";
+
+    if (multiplier >= 3) {
+      explode();
+    }
+  }, 100);
+
+  // انفجار تجريبي بعد 8 ثوانٍ
+  setTimeout(() => {
+    if (running) explode();
+  }, 8000);
+}
+
+function cashOut() {
+  if (!running || !joined || cashedOut) return;
+
+  cashedOut = true;
+  running = false;
+
+  clearInterval(timer);
+
+  const winnings = stake * multiplier;
+  balance += winnings;
+
+  document.getElementById("status").textContent =
+    "تم حفظ " + winnings.toFixed(2) + " نقطة تجريبية";
+
+  document.getElementById("cashout").disabled = true;
+
+  addPlayer("أنت", stake, "فائز");
+  finishRound();
+}
+
+function explode() {
+  if (!running) return;
+
+  running = false;
+  clearInterval(timer);
+
+  document.getElementById("arena")
+    .classList.add("exploded");
+
+  document.getElementById("rocket").textContent = "💥";
+
+  document.getElementById("status").textContent =
+    "انفجر الصاروخ! انتهت الجولة.";
+
+  if (joined && !cashedOut) {
+    addPlayer("أنت", stake, "خاسر");
+  }
+
+  document.getElementById("cashout").disabled = true;
+
+  finishRound();
+}
+
+function addPlayer(name, amount, result) {
+  const list = document.getElementById("playerList");
+
+  if (list.textContent.includes("لا يوجد")) {
+    list.textContent = "";
+  }
+
+  const item = document.createElement("div");
+  item.className =
+    "player " + (result === "فائز" ? "win" : "lose");
+
+  item.textContent =
+    name + " — " + amount.toFixed(2) +
+    " نقطة — " + result;
+
+  list.prepend(item);
+}
+
+function finishRound() {
+  joined = false;
+  cashedOut = false;
+
+  document.getElementById("join").disabled = false;
+
+  setTimeout(() => {
+    multiplier = 1;
+
+    document.getElementById("multiplier")
+      .textContent = "1.00x";
+
+    document.getElementById("rocket").textContent = "🚀";
+    document.getElementById("rocket").className = "rocket";
+
+    document.getElementById("arena")
+      .classList.remove("exploded");
+
+    document.getElementById("status").textContent =
+      "استعد للجولة التالية";
+
+  }, 3000);
+}
+</script>
+
+</body>
+</html>
